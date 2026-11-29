@@ -1,6 +1,6 @@
 # astro-livid
 
-An Astro component for embedding [Livid](https://livid.com) videos. Livid is ad-free video hosting and a good Vimeo alternative. `<Livid />` renders a responsive, lazy-loaded iframe with typed props for every one of Livid's [advanced embedding parameters](https://support.livid.com/article/46-advanced-embedding-parameters). There's no client JavaScript and nothing to configure.
+An Astro component for embedding [Livid](https://livid.com) videos. Livid is ad-free video hosting and a good Vimeo alternative. `<Livid />` renders a responsive, lazy-loaded iframe with typed props for every one of Livid's [advanced embedding parameters](https://support.livid.com/article/46-advanced-embedding-parameters). There's nothing to configure, and no client JavaScript unless you turn on the click-to-load `facade` (see below).
 
 It works with Astro 6 and 7. If your site runs on Jekyll, see the sister project, [jekyll-livid](https://github.com/jchance/jekyll-livid).
 
@@ -76,6 +76,34 @@ The wrapper uses a `16/9` CSS `aspect-ratio` by default. Pass `aspect` to change
 <Livid id="YEsVONDwAoi8" aspect="9/16" />
 ```
 
+### Click to load
+
+A Livid iframe loads the whole player when the page loads. With `facade`, the page renders a poster image and a play button instead, and swaps in the player when the visitor clicks. Pages stay lighter, especially with several videos.
+
+```astro
+<Livid id="YEsVONDwAoi8" facade />
+<Livid id="YEsVONDwAoi8" poster="/images/walkthrough.jpg" />
+```
+
+`poster` is an image URL or path you supply. Setting it turns facade mode on, so you don't need `facade` as well. Without it, the component asks Livid's oEmbed endpoint for the video's title and thumbnail. That lookup happens at build time, once per video, and the poster image then loads from Livid's servers. Pass `poster` to host the image yourself. With both `poster` and `iframeTitle`, there's no lookup at all.
+
+If the lookup fails (a private or domain-restricted video, or a build that's offline) and you haven't passed a `poster`, you get a warning in the build log and a plain iframe, the same as without `facade`. In SSR, the lookup runs the first time the page renders and is cached in memory.
+
+A few details:
+
+- The play button is a real `<button>` labeled "Play video: {title}". The title is `iframeTitle`, else Livid's title, else "Livid video".
+- The click loads the player with `autoplay=true`, since the visitor just pressed play. Pass `autoplay={false}` to turn that off.
+- A `<noscript>` iframe covers visitors without JavaScript.
+- The click script is a small custom element, bundled by Astro and shared by every facade on the page. Pages with no facade don't get it.
+
+Set the play badge color with the `--livid-facade-accent` CSS custom property. The `color` prop sets it for you.
+
+```css
+.livid-embed--facade {
+  --livid-facade-accent: #c2410c;
+}
+```
+
 ### Accessible name
 
 `iframeTitle` sets the iframe's accessible name. It defaults to "Livid video". It's separate from `title`, which shows or hides the video's title inside the player.
@@ -86,7 +114,7 @@ The wrapper uses a `16/9` CSS `aspect-ratio` by default. Pass `aspect` to change
 
 ## Props
 
-Besides the embedding parameters below, the component takes `id` (required), `iframeTitle` (default `"Livid video"`), `aspect` (default `16/9`) and `class`.
+Besides the embedding parameters below, the component takes `id` (required), `iframeTitle` (default `"Livid video"`), `aspect` (default `16/9`), `class`, `facade` and `poster`.
 
 Parameters marked Pro/Premium only take effect on videos from a Livid Pro or Premium account. The Livid default is the value the player uses when you leave the prop out. Livid's own [reference](https://support.livid.com/article/46-advanced-embedding-parameters) is the source of truth if something changes on their end.
 
@@ -143,7 +171,7 @@ Astro scopes component styles, so put this in a global stylesheet or a `<style i
 
 ## URL Helpers
 
-If you want the embed URL without the component, the package also exports two functions:
+If you want the embed URL without the component, the package also exports two functions, plus `fetchOembed`, which the facade uses to look up a video's title and thumbnail:
 
 ```ts
 import { buildEmbedUrl, parseVideoId } from 'astro-livid';
@@ -154,7 +182,16 @@ buildEmbedUrl('YEsVONDwAoi8', { autoplay: true, muted: true, t: 30 });
 // 'https://livid.com/embed/YEsVONDwAoi8?autoplay=true&muted=true#t=30'
 ```
 
-`buildEmbedUrl(id, params)` takes the same params as the component's props. The types `LividParams` and `LividQuality` are exported too.
+`buildEmbedUrl(id, params)` takes the same params as the component's props.
+
+```ts
+import { fetchOembed } from 'astro-livid';
+
+await fetchOembed('YEsVONDwAoi8');
+// { title: 'Showcases', thumbnailUrl: 'https://api.livid.com/…jpg', thumbnailWidth: 1920, thumbnailHeight: 1080 }
+```
+
+`fetchOembed(id)` returns `null` if the lookup fails, and caches each video in memory. The types `LividParams`, `LividQuality` and `LividOembed` are exported too.
 
 ## Development
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- `facade` prop: renders a poster and play button, and loads the player when the visitor clicks
+- `poster` prop: your own poster image (also turns on facade mode)
+- Poster and title come from Livid's oEmbed endpoint at build time; falls back to a plain iframe if the lookup fails
+- Click loads the player with `autoplay=true` unless you pass `autoplay={false}`
+- `noscript` fallback iframe, keyboard-accessible play button
+- `--livid-facade-accent` CSS custom property (set from `color` when given)
+- `fetchOembed` helper and `LividOembed` type
+- Default mode is unchanged: same markup, no network request
+
 ## 0.1.0
 
 - Initial release
