@@ -1,0 +1,22 @@
+---
+import { Livid } from 'astro-livid';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="astro-livid facade">
+  <h1>Click to load</h1>
+
+  <h2>Facade</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" facade />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" facade />
+
+  <h2>Accent color</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" facade color="ff0000" />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" facade color="ff0000" />
+
+  <h2>Two on one page</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" facade aspect="1/1" />
+<Livid id="YEsVONDwAoi8" facade aspect="1/1" t={30} />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" facade aspect="1/1" />
+  <Livid id="YEsVONDwAoi8" facade aspect="1/1" t={30} />
+</Base>
