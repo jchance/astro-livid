@@ -1,5 +1,6 @@
 ---
 import { buildEmbedUrl, parseVideoId } from './url';
+import { fetchOembed } from './oembed';
 import type { LividParams } from './params';
 
 export interface Props extends LividParams {
@@ -11,21 +12,182 @@ export interface Props extends LividParams {
   aspect?: string;
   /** Extra class names for the wrapper. */
   class?: string;
+  /** Show a poster and play button, and load the player on click. */
+  facade?: boolean;
+  /** Poster image URL or path for the facade. Setting it turns facade mode on. */
+  poster?: string;
 }
 
-const { id, iframeTitle = 'Livid video', aspect = '16/9', class: className, ...params } = Astro.props;
+const {
+  id,
+  iframeTitle,
+  aspect = '16/9',
+  class: className,
+  facade = false,
+  poster: posterProp,
+  ...params
+} = Astro.props;
 
+const videoId = parseVideoId(id);
+const facadeOn = Boolean(facade || posterProp);
+
+let posterUrl: string | undefined = posterProp || undefined;
+let posterWidth: number | undefined;
+let posterHeight: number | undefined;
+let accessibleTitle = iframeTitle;
+
+if (facadeOn && (!posterUrl || !iframeTitle)) {
+  const oembed = await fetchOembed(videoId);
+  if (oembed) {
+    if (!posterUrl && oembed.thumbnailUrl) {
+      posterUrl = oembed.thumbnailUrl;
+      posterWidth = oembed.thumbnailWidth;
+      posterHeight = oembed.thumbnailHeight;
+    }
+    accessibleTitle ??= oembed.title;
+  }
+}
+accessibleTitle ||= 'Livid video';
+
+const useFacade = facadeOn && Boolean(posterUrl);
+
+const iframeStyle = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
 const iframeAttrs: astroHTML.JSX.IframeHTMLAttributes = {
-  src: buildEmbedUrl(parseVideoId(id), params),
-  title: iframeTitle,
+  src: buildEmbedUrl(videoId, params),
+  title: accessibleTitle,
   loading: 'lazy',
   allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share',
   allowfullscreen: true,
   referrerpolicy: 'strict-origin-when-cross-origin',
-  style: 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;',
+  style: iframeStyle,
 };
+
+// Click-time URL: the visitor already pressed play, so autoplay on unless they said otherwise.
+const playSrc = buildEmbedUrl(videoId, { ...params, autoplay: params.autoplay ?? true });
+
+const accent = typeof params.color === 'string' && params.color.trim()
+  ? params.color.trim().replace(/^#/, '')
+  : undefined;
+const accentValid = accent && /^[0-9a-fA-F]{3,8}$/.test(accent) ? `#${accent}` : undefined;
+const wrapperStyle = `position:relative;width:100%;aspect-ratio:${aspect};`;
+const facadeStyle = accentValid ? `${wrapperStyle}--livid-facade-accent:${accentValid};` : wrapperStyle;
 ---
 
-<div class:list={['livid-embed', className]} style={`position:relative;width:100%;aspect-ratio:${aspect};`}>
-  <iframe {...iframeAttrs}></iframe>
-</div>
+{
+  useFacade ? (
+    <div class:list={['livid-embed', 'livid-embed--facade', className]} style={facadeStyle}>
+      <livid-facade
+        data-src={playSrc}
+        data-title={accessibleTitle}
+        data-allow={iframeAttrs.allow}
+        data-referrerpolicy={iframeAttrs.referrerpolicy}
+      >
+        <button type="button" class="livid-facade__button" aria-label={`Play video: ${accessibleTitle}`}>
+          <img
+            class="livid-facade__poster"
+            src={posterUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            width={posterWidth}
+            height={posterHeight}
+          />
+          <svg class="livid-facade__icon" viewBox="0 0 68 48" aria-hidden="true" focusable="false">
+            <rect class="livid-facade__badge" width="68" height="48" rx="12" />
+            <path d="M27 14v20l18-10z" fill="#fff" />
+          </svg>
+        </button>
+      </livid-facade>
+      <noscript>
+        <iframe {...iframeAttrs} />
+      </noscript>
+      <script>
+        class LividFacade extends HTMLElement {
+          connectedCallback() {
+            const button = this.querySelector('button');
+            if (!button || button.dataset.lividBound) return;
+            button.dataset.lividBound = 'true';
+            button.addEventListener('click', () => this.activate(button), { once: true });
+          }
+
+          activate(button: HTMLButtonElement) {
+            if (this.querySelector('iframe')) return;
+            const iframe = document.createElement('iframe');
+            iframe.src = this.dataset.src ?? '';
+            iframe.title = this.dataset.title ?? 'Livid video';
+            iframe.allow = this.dataset.allow ?? '';
+            iframe.allowFullscreen = true;
+            iframe.referrerPolicy = (this.dataset.referrerpolicy ?? '') as ReferrerPolicy;
+            iframe.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
+            button.replaceWith(iframe);
+            iframe.focus();
+          }
+        }
+
+        if (!customElements.get('livid-facade')) customElements.define('livid-facade', LividFacade);
+      </script>
+    </div>
+  ) : (
+    <div class:list={['livid-embed', className]} style={wrapperStyle}>
+      <iframe {...iframeAttrs} />
+    </div>
+  )
+}
+
+<style is:global>
+  .livid-embed--facade livid-facade {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .livid-facade__button {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    inset: 0;
+    display: block;
+    cursor: pointer;
+    overflow: hidden;
+    background: #000;
+  }
+  .livid-facade__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .livid-facade__icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 68px;
+    height: 48px;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease;
+  }
+  .livid-facade__badge {
+    fill: var(--livid-facade-accent, rgb(0 0 0 / 0.7));
+    transition: opacity 0.15s ease;
+  }
+  .livid-facade__button:hover .livid-facade__icon,
+  .livid-facade__button:focus-visible .livid-facade__icon {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  .livid-facade__button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+    box-shadow: inset 0 0 0 6px #1a73e8;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .livid-facade__icon,
+    .livid-facade__badge {
+      transition: none;
+    }
+    .livid-facade__button:hover .livid-facade__icon,
+    .livid-facade__button:focus-visible .livid-facade__icon {
+      transform: translate(-50%, -50%);
+    }
+  }
+</style>
