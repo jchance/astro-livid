@@ -1,0 +1,37 @@
+---
+interface Props {
+  title?: string;
+  frontmatter?: { title?: string };
+}
+const { title, frontmatter } = Astro.props;
+const pageTitle = title ?? frontmatter?.title ?? 'astro-livid demo';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <style is:global>
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.6;
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+        color: #1a1a1a;
+      }
+      h1, h2 { line-height: 1.2; }
+      h2 { margin-top: 2.5rem; font-size: 1.25rem; }
+      pre { background: #f4f4f5; padding: 0.75rem 1rem; overflow-x: auto; border-radius: 6px; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; }
+      nav { margin-bottom: 2rem; }
+      .livid-embed { margin-block: 1.5rem; }
+    </style>
+  </head>
+  <body>
+    <nav><a href="/">Astro</a> · <a href="/mdx/">MDX</a></nav>
+    <slot />
+  </body>
+</html>

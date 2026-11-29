@@ -1,0 +1,24 @@
+---
+import { Livid } from 'astro-livid';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="astro-livid demo">
+  <h1>astro-livid</h1>
+
+  <h2>Basic</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" />
+
+  <h2>Several params</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" title={false} pip speed qualitySelector />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" title={false} pip speed qualitySelector />
+
+  <h2>Start at 30 seconds</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" t={30} />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" t={30} />
+
+  <h2>Square</h2>
+  <pre><code>{`<Livid id="YEsVONDwAoi8" aspect="1/1" />`}</code></pre>
+  <Livid id="YEsVONDwAoi8" aspect="1/1" />
+</Base>
