@@ -1,0 +1,5 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": ["index.ts", "src", "test"],
+  "exclude": ["demo", "node_modules"]
+}

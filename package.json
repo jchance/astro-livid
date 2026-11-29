@@ -1,0 +1,51 @@
+{
+  "name": "astro-livid",
+  "version": "0.1.0",
+  "description": "An Astro component for embedding Livid videos in a responsive iframe, with typed props for all of Livid's advanced embedding parameters.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Jason Chance (https://jasonchance.com)",
+  "homepage": "https://jasonchance.com/projects/astro-livid/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jchance/astro-livid.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jchance/astro-livid/issues"
+  },
+  "keywords": [
+    "astro-component",
+    "withastro",
+    "astro",
+    "livid",
+    "video",
+    "embed",
+    "iframe"
+  ],
+  "exports": {
+    ".": "./index.ts",
+    "./Livid.astro": "./src/Livid.astro"
+  },
+  "files": [
+    "index.ts",
+    "src"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "check": "astro check",
+    "demo": "pnpm --dir demo dev"
+  },
+  "peerDependencies": {
+    "astro": "^6.0.0 || ^7.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.13",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@11.24.0"
+}
