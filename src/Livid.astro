@@ -1,0 +1,31 @@
+---
+import { buildEmbedUrl, parseVideoId } from './url';
+import type { LividParams } from './params';
+
+export interface Props extends LividParams {
+  /** A Livid video ID, or a livid.com watch or embed URL. */
+  id: string;
+  /** Accessible name for the iframe. Not the same as `title`, which shows or hides the title inside the player. */
+  iframeTitle?: string;
+  /** CSS aspect-ratio value for the player. */
+  aspect?: string;
+  /** Extra class names for the wrapper. */
+  class?: string;
+}
+
+const { id, iframeTitle = 'Livid video', aspect = '16/9', class: className, ...params } = Astro.props;
+
+const iframeAttrs: astroHTML.JSX.IframeHTMLAttributes = {
+  src: buildEmbedUrl(parseVideoId(id), params),
+  title: iframeTitle,
+  loading: 'lazy',
+  allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share',
+  allowfullscreen: true,
+  referrerpolicy: 'strict-origin-when-cross-origin',
+  style: 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;',
+};
+---
+
+<div class:list={['livid-embed', className]} style={`position:relative;width:100%;aspect-ratio:${aspect};`}>
+  <iframe {...iframeAttrs}></iframe>
+</div>
